@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=AGY-Proxy
+Comment=Manage local Google Antigravity account observations
+Exec=agy-proxy-dashboard
+Icon=agy-proxy
+Terminal=false
+Categories=Development;Utility;
+Keywords=Antigravity;Quota;Google;
+StartupNotify=true

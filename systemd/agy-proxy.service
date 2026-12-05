@@ -1,0 +1,20 @@
+[Unit]
+Description=AGY-Proxy local Antigravity account monitor
+Documentation=https://github.com/PLASMA-FR/agy-proxy
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+ExecStart="%h/.local/bin/agy-proxyd"
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=4
+TimeoutStopSec=8
+UMask=0077
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+
+[Install]
+WantedBy=default.target
