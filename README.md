@@ -89,6 +89,7 @@ Run `./uninstall.sh` to remove the agyp command and launchers. Profiles are reta
 ## Troubleshooting
 
 - **Another identity appears in the App.** Open **Antigravity (agyp profile)** and check `agyp current`. A stock desktop shortcut opens the ordinary Google session. If multiple builds are installed, select the correct executable with `agyp config --app`.
+- **Ubuntu reports `bwrap: setting up uid map: Permission denied`.** On Ubuntu 24.04 the distribution ships a scoped `bwrap-userns-restrict` policy in `apparmor-profiles`. Ask your administrator to enable the packaged policy if compatible with your local security configuration. The installer changes no host security policy. [Ubuntu package contents](https://packages.ubuntu.com/noble-updates/all/apparmor-profiles/filelist)
 - **The nickname exists after a cancelled sign-in.** Resume with `agyp login NICK`. The registry records the nickname when the local home is created, before Google authenticates it.
 - **Quota is unavailable.** Select the affected profile and run `agyp cli -- usage --json` to see Google's own diagnostic. A runtime with the `usage` subcommand is required. An encrypted keyring that needs an interactive unlock can prevent headless quota reads.
 - **Bubblewrap or a browser fails to start.** Run `agyp doctor`, check your distribution's namespace support and installed system browser. There is no automatic fallback to the host sign-in. Hardened systems, Snap/Flatpak browser handoff, remote desktops, and enterprise SSO that requires host desktop services can require a different setup.
@@ -98,6 +99,6 @@ Run `./uninstall.sh` to remove the agyp command and launchers. Profiles are reta
 
 Run `python3 -m unittest discover -s tests -v` as a normal Linux user with the dependencies above. Integration tests install and invoke the packaged command and use actual Bubblewrap and D-Bus with two synthetic identities. They cover both launchers, zero and stale quotas, selection, conflicting files, uninstall, and failure recovery. The workflow also runs Ruff, Bandit and packages the installable source archive.
 
-The Linux x86-64 release check used Google's CLI 1.5.25 and opened a 1279×849 X11 window with Antigravity App 2.38.0. These were signed-out smoke tests. Authenticated quota and account-switch assertions use synthetic data. Desktop keyring behavior, Google sign-in and live subscription data require verification on your device.
+The Linux x86-64 release check used Google's CLI 1.5.25 and opened an Antigravity App 2.38.0 window on both X11 and Wayland. These were signed-out smoke tests. Authenticated quota and account-switch assertions use synthetic data. Desktop keyring behavior, Google sign-in and live subscription data require verification on your device.
 
 agyp adapts the upstream switcher's quota-report parser under the MIT license. See [upstream](https://github.com/ismaelsoilet/antigravity-account-switcher/tree/3737165d5ab888382ef852c9e2c194bb4fc2bbaf), [LICENSE.upstream](LICENSE.upstream), [COMPLIANCE.md](COMPLIANCE.md) and [SECURITY.md](SECURITY.md).
