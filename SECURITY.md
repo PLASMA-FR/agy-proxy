@@ -1,23 +1,9 @@
 # Security
 
-AGY-Proxy runs as a single desktop user. The systemd daemon accepts typed commands on a Unix socket under a private runtime directory. Both sides check Linux peer credentials. The application bounds frame sizes, concurrent connections, report sizes, subprocess duration, account count and event history. The service has an AF_UNIX address-family restriction and inherits a private umask.
+The registry and managed homes are private to your Linux user. The registry stores nicknames, configured program paths and parsed quota observations. Google may store sensitive authentication, conversations and project files inside each managed home. Protect those directories as you would your ordinary home, including in backups. Never publish them or attach them to a bug report.
 
-## Stored data
+agyp invokes programs through argument arrays. It launches Antigravity with a private home and D-Bus session and a small environment allowlist. The optional shared project is writable and the official runtime has network and display access. Linux profile isolation is for organizing sign-ins. It is not a security boundary against hostile software running as the same host user. Use executables from Google and keep your Linux packages and Antigravity up to date.
 
-The private state directory contains registrations, optional observations, preferences and bounded activity. The application writes a mode-0600 temporary file in the destination directory, syncs it, atomically renames it and syncs the directory. A process lock serializes daemon ownership. An unknown schema, corrupt state, unsafe permissions or a symlinked state file prevents loading. Back up this directory as personal data. Deleting a registration removes its saved observations. Turn off history to clear and stop retaining local events.
+The application has no credential exporter, external telemetry, listening socket or automatic failover. File locks guard launches, selection and per-account refreshes. A bounded, timed quota read discards unfamiliar output and keeps the last successful timestamp. Uninstall retains managed homes to avoid accidental loss of projects.
 
-The optional status-line reader deserializes an allowlist before IPC. It discards unknown fields including session paths, transcript content and raw source payloads. The journal uses fixed event names. The catalog adapter validates its display fields and suppresses runtime stderr. Local displaying of the native usage report is user initiated and transient. The application has no telemetry transport.
-
-## Trust and limits
-
-Processes running under the same UID can read this user's data, submit observations and operate its socket. A separate Linux login is the isolation boundary for mutually untrusted users. Root and compromised user sessions are outside this boundary. Private permissions provide access control. Full-disk encryption or account-level storage encryption can protect backups and offline media.
-
-Install Google's CLI from its official source. AGY-Proxy resolves an executable owned by the current user or root and checks permissions. These checks establish filesystem trust only. Google manages its signing, keyring, network requests and runtime policies. Optional links open the user's browser on explicit action. Signing in or opting into paid credits occurs in Antigravity.
-
-## Reporting
-
-Use GitHub private vulnerability reporting if available for this repository, or ask the maintainer for a private reporting channel before sharing details. Include the release, distribution, relevant operation and a redacted failure description. Exclude account emails, transcripts, tokens, private paths and credentials. [Repository security](https://github.com/PLASMA-FR/agy-proxy/security)
-
-## Maintainer checks
-
-Run `make lint`, `make test` and `cargo audit --deny warnings`. The scheduled workflow checks the locked dependency set against RustSec. Apply security updates for the distribution's Qt, systemd and C++ runtime through its package manager. Release archives dynamically link the system Qt libraries.
+Report security issues through the repository's private vulnerability reporting channel if enabled, or contact the owner privately first. Supply the affected version and a reproduction with synthetic profiles.

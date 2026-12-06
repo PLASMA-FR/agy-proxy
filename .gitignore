@@ -1,3 +1,5 @@
-/target
-/build
-*.swp
+/build/
+/target/
+__pycache__/
+*.py[cod]
+.ruff_cache/

@@ -1,148 +1,103 @@
-# AGY-Proxy
+# agyp
 
-AGY-Proxy is a native Linux desktop companion for Google Antigravity. It shows the installed CLI, a local account register, the current runtime's model catalog, and quota observations that Antigravity chooses to publish. The Rust daemon runs under your Linux account. A Qt 6 dashboard and CLI share its private Unix socket.
+A service-free Linux CLI for switching between your own Google Antigravity profiles. Sign in once per nickname using Google's runtime. Select a nickname before starting work, then open the official App or CLI with that profile. This is an unofficial community project, unaffiliated with Google.
 
-**Unofficial community project.** AGY-Proxy has no affiliation with Google. Google controls authentication, entitlements, billing, agent execution and enforcement. [Integration and compliance review](COMPLIANCE.md)
+```sh
+agyp accounts add personal
+agyp accounts add work
+agyp accounts list
+agyp switch work
+agyp cli --workspace "$PWD"
+# Or launch the desktop App
+agyp app
+```
 
-![AGY-Proxy overview with a synthetic account and a simulated CLI report](docs/overview.png)
-
-*The screenshot uses a synthetic registration and quota observation from the automated GUI test.*
+**The selection applies to the managed launchers.** Use **Antigravity (agyp profile)** in your application menu, `agyp app`, or `agyp cli`. The standalone Google launcher uses your ordinary Linux home. To use the familiar `agy` command with managed profiles, enable the shortcut described below.
 
 ## Install
 
-Install a current stable Rust toolchain (Rust 1.89 or newer), Cargo, a C++17 compiler, GNU Make, pkg-config, Python 3, Qt 6 Widgets development headers, util-linux and a working systemd user session. Qt needs its platform plugin for your display server. The notification helper uses `gdbus`.
+Requires Python 3.9+, Bubblewrap with `--perms` support, `dbus-run-session`, working unprivileged mount/PID namespaces, and the official Linux Antigravity CLI. Install Google's App to use the desktop launcher. Install a system browser for Google sign-in. A compatible Linux Secret Service provider may also be needed by your Antigravity build.
 
-| Distribution | Native packages in addition to Rust and Cargo |
+| Distribution | Packages |
 | --- | --- |
-| Arch Linux, Omarchy | `base-devel qt6-base qt6-wayland python glib2` |
-| Debian, Ubuntu | `build-essential pkg-config qt6-base-dev qt6-wayland python3 libglib2.0-bin` |
-| Fedora | `gcc-c++ make pkgconf-pkg-config qt6-qtbase-devel qt6-qtwayland python3 glib2` |
-| Other systemd desktops | Equivalent Qt 6 Widgets, build tools and user D-Bus session |
-
-Build on the destination machine for its architecture and C library. The scripts recognize x86-64 and ARM64. Desktop support depends on the distribution's Qt platform plugins. The CI matrix targets Ubuntu x86-64 and ARM64. A GNOME session needs a tray host such as an AppIndicator extension to display a tray icon. The dashboard works independently of a tray.
+| Arch / Omarchy | `sudo pacman -S python bubblewrap dbus` |
+| Debian / Ubuntu | `sudo apt install python3 bubblewrap dbus-daemon` |
+| Fedora | `sudo dnf install python3 bubblewrap dbus-daemon` |
 
 ```sh
 git clone https://github.com/PLASMA-FR/agy-proxy.git
 cd agy-proxy
-chmod +x install.sh
 ./install.sh
-~/.local/bin/agy-proxy dashboard
+export PATH="$HOME/.local/bin:$PATH"
+agyp doctor
 ```
 
-The installer builds all three executables, installs the desktop entry, icon and completions, registers the user unit, starts it and checks its socket. Run it as the desktop user. Use `./install.sh --enable` for automatic startup at login, or `./install.sh --no-start` to stage the installation in an environment without a running user manager. Reinstalling replaces the app components and preserves state. Add `~/.local/bin` to your shell's PATH if necessary.
+Run the installer as your desktop user. It installs a Python executable archive, a desktop entry and a shell shortcut. It checks for file conflicts, supports `--dry-run`, and can be rerun. It installs no user service. The Python code is architecture-independent. Use the matching official Linux runtimes for your machine. [Google downloads](https://antigravity.google/download/)
 
-Install the official Antigravity CLI separately using Google's instructions. AGY-Proxy checks `~/.local/bin/agy` and absolute PATH entries. It can start before Antigravity is installed. [Google installation guide](https://antigravity.google/docs/getting-started/)
-
-## Account setup
-
-1. Open Antigravity in a terminal using `agy-proxy accounts signin`. Complete Google's browser sign-in. To reauthenticate or choose another Google account for legitimate work, use `/logout` in Antigravity and restart it. Google documents that logout can purge saved authentication profiles.
-2. Register an email you own using **Accounts → Add account**, or `agy-proxy accounts add you@example.com --label Personal`. A registration gives the dashboard a local nickname and a place for that email's observations. It cannot log in, select the active Google account, access a profile or establish a subscription.
-3. To populate account observations, opt into Google's CLI status-line extension. Merge the following entry into your Antigravity CLI **user** settings at `~/.gemini/antigravity-cli/settings.json`. Preserve your other settings. If you already use a custom status line, review your configuration first. This installer never edits Google's settings.
-
-   ```json
-   {
-     "statusLine": {
-       "type": "command",
-       "command": "\"$HOME/.local/bin/agy-proxy\" statusline",
-       "stack_with_default": true
-     }
-   }
-   ```
-
-4. Open an interactive Antigravity session. When it emits a status-line update, the dashboard associates the reported email with its local registration. Unregistered identities are discarded. Compare the observation time with your current session. Change the status-line setting back inside Antigravity to stop sending updates. [Official status-line contract](https://antigravity.google/docs/cli/statusline/)
-
-**Last observed identity** means the identity in the most recently received report for a registered account. Reports are event-driven. Signing out elsewhere, closing the CLI or using multiple independently opened sessions can make this field stale. The app never treats a historical observation as proof of present authentication.
-
-## Dashboard
-
-| Page | What you can do |
-| --- | --- |
-| Overview | Check daemon health, CLI version, registered accounts, catalog size, quota observation time and recent activity. Open or resume the official TUI. |
-| Accounts | Register and forget local accounts, inspect their last tier, selected model and effort, quota fractions, absolute remaining amounts and reset deadlines. **Current usage** asks the current CLI for its native report. |
-| Models | Run an explicit catalog query, search by name or identifier and filter locally classified providers. A future provider can appear as unspecified. |
-| Activity | Review bounded local management events, runtime error observations, exhausted buckets, elapsed reset deadlines and confirmed replenishment. Clear history or disable it in Settings. |
-| Settings | Choose system, light or dark appearance. Control tray visibility, notifications, retention and user-service startup. Open the setup and Google plans guides. |
-
-The daemon does not poll Google. On supported versions, **Discover models** reads the documented two-column output of `agy models` for the current CLI sign-in. Unknown formats fail closed. The catalog stays in the dashboard's memory until refreshed or the observed identity changes. An account's selected model and effort can also arrive through the status line. Model providers are inferred from recognizable identifier families, separately from the runtime's identifiers and labels. [Model discovery](https://antigravity.google/docs/models/) · [Documented catalog output](https://antigravity.google/docs/cli/headless/)
-
-Quota observations preserve Google's bucket names and units. Remaining and consumed percentages require a reported fraction. An absolute amount alone cannot establish the original allowance. A countdown uses Google's absolute reset timestamp, or a relative duration anchored at receipt time. Passing a deadline prompts a refresh. A subsequent observation can confirm replenishment. For credit balances, overages and purchasing options use `/credits` and the official App settings. [Plans and overages](https://antigravity.google/docs/plans/)
-
-Google profile photos, verified profile names, complete unavailable-model lists, current subscription payment status and per-request analytics have no verified export in the selected structured interface. Missing values display **Unavailable — not exposed by Google**. The local event history records management and status transitions. No conversation or request transcript is collected.
-
-## Architecture
-
-```mermaid
-flowchart LR
-    GUI[Qt 6 dashboard] --> CLI[Rust CLI]
-    CLI <-->|Same-UID Unix socket| D[agy-proxyd]
-    D --> S[Private atomic state file]
-    D --> N[Desktop notifications]
-    D -->|Version and help only| A[Official Antigravity CLI]
-    CLI -->|User opens session or queries models or usage| A
-    A -->|Optional status-line JSON on stdin| F[agy-proxy statusline]
-    F -->|Validated projection over Unix socket| D
-    A --> G[Google sign-in and model execution]
-```
-
-The Rust package shares validation, state and IPC code across both binaries. A single-threaded asynchronous runtime bounds client concurrency and keeps long-lived network transports out of the service. Every 60 seconds the daemon probes local CLI version and supported commands. It checks saved deadlines every 15 seconds. Scheduled CI flags changes to the reviewed public command list and status-line schema. Changes in Google terms or undocumented semantics require a new review. The daemon and dashboard use no project files or Antigravity credential stores.
-
-Both GTK 4 and Qt 6 support Wayland and X11. Qt 6 Widgets offers a native system tray API, platform plugins and familiar KDE integration with a single GUI toolkit. GTK 4 would require another tray implementation. Qt links dynamically and loads only for the dashboard. Rust implements the long-running service, integration adapter and CLI.
-
-## CLI reference
-
-| Command | Purpose |
-| --- | --- |
-| `agy-proxy status` / `doctor` / `version` | Daemon status, local runtime and permissions diagnostics, or companion version |
-| `agy-proxy accounts list` / `accounts info EMAIL` | Show registrations or a saved observation |
-| `agy-proxy accounts add EMAIL --label NAME` / `accounts remove EMAIL` | Add or remove a local registration |
-| `agy-proxy accounts signin` / `accounts reauthenticate` | Open the official interactive CLI in the current terminal |
-| `agy-proxy session` / `session --resume` | Open the runtime or continue its most recent conversation |
-| `agy-proxy models list [--json]` | Refresh the current sign-in's catalog |
-| `agy-proxy quota [EMAIL]` | Read previously observed buckets for a registration |
-| `agy-proxy quota --native` | Display the current official CLI usage report if its help advertises the command |
-| `agy-proxy logs` | Read local activity history |
-| `agy-proxy config` / `config set KEY VALUE` / `config clear-history` | Inspect settings, update one or erase events |
-| `agy-proxy dashboard` / `snapshot --cached` | Launch the GUI or read its JSON view with an explicit offline fallback |
-| `agy-proxy completions bash\|zsh\|fish` | Generate completion scripts |
-
-The installer registers Bash and Fish completions in their user locations. For Zsh, include `$XDG_DATA_HOME/zsh/site-functions` (default `~/.local/share/zsh/site-functions`) in `fpath` before running `compinit`. Configuration keys are `theme` (`system`, `dark`, `light`), `history`, `tray` and `notifications` (booleans).
-
-## Service, updates and removal
+If Antigravity is unpacked outside your PATH, point to the executable **inside its extracted App directory**. The saved path also works when the App starts from the desktop menu.
 
 ```sh
-systemctl --user start agy-proxy
-systemctl --user stop agy-proxy
-systemctl --user restart agy-proxy
-systemctl --user reload agy-proxy
-systemctl --user status agy-proxy
-systemctl --user enable agy-proxy
-journalctl --user -u agy-proxy -f
+agyp config --app "$HOME/Applications/Antigravity-x64/antigravity"
+# Optional, if agy isn't already found automatically
+agyp config --cli "$HOME/.gemini/bin/agy"
 ```
 
-`./update.sh` fast-forwards a clean Git checkout and reruns the installer. Use `./uninstall.sh` to stop and remove installed components. Use `./uninstall.sh --purge` to also remove AGY-Proxy's own state. Both leave official Antigravity credentials and projects alone. Remove the optional status-line entry yourself inside Antigravity.
-
-## Security and troubleshooting
-
-* **Socket unavailable.** Run `agy-proxy doctor` in the same user's graphical login, then check the unit and journal. The socket lives at `$XDG_RUNTIME_DIR/agy-proxy/control.sock`. The parent must be private and user-owned. Mode 0700 directories and a mode 0600 socket are enforced.
-* **Offline dashboard.** Cached data is read from `$XDG_STATE_HOME/agy-proxy/state.json`, defaulting to `~/.local/state/agy-proxy/state.json`. This private cache contains user metadata. The offline banner and observation times identify stale data.
-* **No quota or account details.** Confirm the official sign-in, email registration, daemon status and status-line setting. Different runtime versions, plans and surfaces may omit fields. Use native `/usage`, `/model` and `/credits` for the current session.
-* **CLI unavailable or incompatible.** Run `agy --version` and `agy --help`. The daemon checks installed command availability and records changes in its journal. After upgrading Google Antigravity, refresh discovery. The desktop App alone cannot supply the CLI status-line feed.
-* **Wayland or tray problems.** Install the Qt Wayland platform plugin and check your desktop's tray host. An enabled, available tray keeps the dashboard accessible after closing its window. Use the tray's Quit action to exit.
-* **Damaged or newer state.** Stop the daemon, preserve the private state file, and restore a known good backup or use a compatible version. The daemon refuses to overwrite an unreadable or unknown schema.
-
-AGY-Proxy has no account pool, automatic account rotation, public listener or inference endpoint. There is no retry queue for model requests. The native runtime keeps streaming, reasoning, tools, MCP, context, permission dialogs and quota enforcement. Google retains control of any supported paid overages. [Security design](SECURITY.md) · [Research, restrictions and sources](COMPLIANCE.md)
-
-## Development and releases
+To use the managed `agy` shortcut, add this line to your shell configuration. The installer prints the equivalent command for a custom XDG data directory. Within a Git checkout the shortcut shares that checkout and starts in the current subdirectory. Elsewhere it starts in the selected profile's private home. Existing aliases or shell functions called `agy` take precedence over PATH.
 
 ```sh
-make all
-make lint
-make test
-cargo install cargo-audit --locked
-cargo audit --deny warnings
-scripts/release.sh
+export PATH="${XDG_DATA_HOME:-$HOME/.local/share}/agyp-launchers/bin:$HOME/.local/bin:$PATH"
 ```
 
-Formatting uses rustfmt and clang-format 19.1.7. Tests use isolated XDG directories, synthetic identities, a simulated CLI and the actual Qt dashboard on its offscreen platform. The notification test uses an isolated D-Bus session and a simulated freedesktop notification host when the system Python has GLib bindings. `scripts/test-service.sh` exercises a real systemd user manager in a disposable login after installation, including restart after a crash. It enables, restarts and disables that test user's unit. Live Google account access is outside the automated suite.
+## Add, switch and check quota
 
-CI builds and tests both Linux architectures, audits the locked Rust dependencies, and generates installable archives and SHA-256 checksums on pushes to main, version tags or manual workflow dispatch. Install an archive by extracting it and running its `install.sh`. Binary compatibility depends on the runner's glibc and Qt versions. Building from source uses the distribution's own versions. [Verification record](docs/verification.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
+1. Run `agyp accounts add` and enter a nickname, or use `agyp accounts add personal`. Complete sign-in inside the official CLI. Exit the CLI once enrollment finishes. A nickname identifies the local profile. Check the Google identity in Antigravity itself.
+2. Repeat for your other account. Close the managed App or CLI and run `agyp switch work`. The next launch of either opens the selected profile. There is one interactive managed surface at a time. A switch while it is open fails cleanly and leaves your previous selection in place.
+3. Run `agyp accounts list`. For each idle profile, agyp invokes the official `agy usage --json`, once, under that profile's own home. It prints all recognized model groups and windows with the remaining fraction or amount and reset time where reported. This command neither sends a model prompt nor changes the selected nickname.
+4. A running profile, expired sign-in, locked keyring, unsupported runtime, or offline connection can prevent a refresh. A previous successful observation gets a **cached** label and UTC timestamp. Otherwise the row says **unavailable**. `--cached` skips all runtime calls.
+
+### Command reference
+
+| Command | Behavior |
+| --- | --- |
+| `agyp accounts add [NICK] [--no-login]` | Create a private profile. The first is selected automatically. `--no-login` defers enrollment. |
+| `agyp accounts list [--cached] [--json]` | Show selected nickname, quota buckets, observation time and refresh errors. |
+| `agyp accounts remove NICK` | Unregister the nickname and print the retained home path. Removing the selected profile clears the selection. |
+| `agyp switch NICK` / `agyp current` | Select by case-insensitive nickname or print the current nickname. |
+| `agyp login [NICK]` | Open the official CLI to finish sign-in or use its `/logout` and sign in again. |
+| `agyp cli` / `agyp app` | Run Google's executable in the selected profile. Use `--workspace DIR` to mount a project read/write at `/work`. Pass runtime flags after `--`. |
+| `agyp config [--cli PATH] [--app PATH]` | Remember or print executable paths. `AGYP_CLI` and `AGYP_APP` override them for a single invocation. |
+| `agyp doctor` / `agyp --version` | Check executable discovery and namespace support, or print the version. |
+
+## How switching works
+
+Each nickname has its own persistent Linux home under `${XDG_DATA_HOME:-~/.local/share}/agyp/profiles/`. Bubblewrap mounts that directory at your usual home path for the child process. It supplies a private temporary directory, process namespace and D-Bus session. Google's original executable handles authentication, quota queries, model access and its own stored sessions. agyp stores nicknames, selection and displayed quota observations in a private SQLite registry.
+
+```text
+agyp switch work                → select a nickname in the registry
+agyp cli / managed App launcher → work's private home → official Antigravity
+agyp accounts list              → each idle home → official agy usage --json
+```
+
+Choose a project directory with `--workspace` to share it with that profile. Other files in your normal home, host developer credentials, plugins and host session bus are outside the managed environment. Install profile-specific tools/configuration inside the profile if necessary. Desktop display sockets, the system software directories and the network are available to the runtime. Treat a shared workspace and any code you execute there with the same care you would in Antigravity directly.
+
+## Update, migrate and uninstall
+
+Run `./update.sh` for a fast-forward update, or pull the changes and rerun `./install.sh`. If you installed the previous AGY-Proxy 0.1 dashboard and service, use `./install.sh --remove-legacy` from a running user session to stop and remove that installation. It preserves the old application's data. Existing sessions in the stock Antigravity installation or the upstream token vault are not imported. Sign in once in each new profile.
+
+Run `./uninstall.sh` to remove the agyp command and launchers. Profiles are retained because a profile can contain projects and conversations. Before disposing of one, sign out in its official runtime, keep any projects you need, and review the exact directory printed by `agyp accounts remove NICK`.
+
+## Troubleshooting
+
+- **Another identity appears in the App.** Open **Antigravity (agyp profile)** and check `agyp current`. A stock desktop shortcut opens the ordinary Google session. If multiple builds are installed, select the correct executable with `agyp config --app`.
+- **The nickname exists after a cancelled sign-in.** Resume with `agyp login NICK`. The registry records the nickname when the local home is created, before Google authenticates it.
+- **Quota is unavailable.** Select the affected profile and run `agyp cli -- usage --json` to see Google's own diagnostic. A runtime with the `usage` subcommand is required. An encrypted keyring that needs an interactive unlock can prevent headless quota reads.
+- **Bubblewrap or a browser fails to start.** Run `agyp doctor`, check your distribution's namespace support and installed system browser. There is no automatic fallback to the host sign-in. Hardened systems, Snap/Flatpak browser handoff, remote desktops, and enterprise SSO that requires host desktop services can require a different setup.
+- **Can't find a host project.** Use `agyp app --workspace /path/to/project` or `agyp cli --workspace /path/to/project`. Inside Antigravity open `/work`. Terminal-launched sessions show runtime errors directly.
+
+## Development and verification
+
+Run `python3 -m unittest discover -s tests -v` as a normal Linux user with the dependencies above. Integration tests install and invoke the packaged command and use actual Bubblewrap and D-Bus with two synthetic identities. They cover both launchers, zero and stale quotas, selection, conflicting files, uninstall, and failure recovery. The workflow also runs Ruff, Bandit and packages the installable source archive.
+
+The Linux x86-64 release check used Google's CLI 1.5.25 and opened a 1279×849 X11 window with Antigravity App 2.38.0. These were signed-out smoke tests. Authenticated quota and account-switch assertions use synthetic data. Desktop keyring behavior, Google sign-in and live subscription data require verification on your device.
+
+agyp adapts the upstream switcher's quota-report parser under the MIT license. See [upstream](https://github.com/ismaelsoilet/antigravity-account-switcher/tree/3737165d5ab888382ef852c9e2c194bb4fc2bbaf), [LICENSE.upstream](LICENSE.upstream), [COMPLIANCE.md](COMPLIANCE.md) and [SECURITY.md](SECURITY.md).
